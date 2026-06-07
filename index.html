@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Love Code</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Quicksand', Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #fff8ee 0%, #ffecd2 50%, #fcb69f40 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #falling-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .falling-item {
+      position: fixed;
+      font-size: 2rem;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @keyframes fall {
+      0% {
+        transform: translateY(-100px) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Lock Screen */
+    #lock-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      width: 100%;
+      position: relative;
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .heart-circle {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f9d5a4 0%, #f7e8c1 100%);
+      border: 4px solid #f0c27f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      margin-bottom: 30px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .code-label {
+      color: #a0522d;
+      font-size: 14px;
+      margin-bottom: 15px;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+
+    #dots {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #e8a04c;
+      transition: all 0.2s;
+    }
+
+    .dot.filled {
+      background: #e8a04c;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 64px);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .num-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid #f0c27f;
+      color: #a0522d;
+      font-size: 1.4rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .num-btn:active {
+      background: #f6d98e;
+      transform: scale(0.92);
+    }
+
+    @keyframes shake {
+      0%, 100% {
+        transform: translateX(0);
+      }
+      25% {
+        transform: translateX(-8px);
+      }
+      75% {
+        transform: translateX(8px);
+      }
+    }
+
+    .shake {
+      animation: shake 0.4s ease;
+    }
+
+    #error-msg {
+      color: #dc2626;
+      font-size: 12px;
+      height: 18px;
+      margin-top: 10px;
+    }
+
+    /* Envelope Page */
+    #envelope-page {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      width: 100%;
+      position: relative;
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .envelope-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .envelope-title {
+      color: white;
+      font-weight: bold;
+      font-size: 20px;
+      margin-bottom: 40px;
+      text-shadow: 2px 2px 4px rgba(232, 160, 76, 0.5);
+      text-align: center;
+    }
+
+    .envelope {
+      width: 180px;
+      height: 120px;
+      background: linear-gradient(135deg, #fff5e1 0%, #ffecd2 100%);
+      border: 2px solid #e8a04c;
+      border-radius: 4px;
+      position: relative;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      transition: transform 0.2s;
+      perspective: 1000px;
+    }
+
+    .envelope:hover:not(.opened) {
+      transform: scale(1.05);
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 50%;
+      background: linear-gradient(135deg, #f0c27f 0%, #e8a04c 100%);
+      transform-origin: top;
+      border-radius: 4px 4px 0 0;
+      transition: transform 0.6s ease-out;
+      border-bottom: 1px solid #d4844a;
+    }
+
+    .envelope.opened .envelope-flap {
+      transform: rotateX(120deg);
+    }
+
+    .letter {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-50%);
+      width: 160px;
+      height: 100px;
+      background: white;
+      border: 1px solid #f0c27f;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: #e8a04c;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      opacity: 0;
+      transition: opacity 0.8s ease-in-out 0.4s;
+    }
+
+    .envelope.opened .letter {
+      opacity: 1;
+    }
+
+    #next-btn {
+      display: none;
+      position: absolute;
+      bottom: 30px;
+      right: 30px;
+      background: linear-gradient(135deg, #f0c27f 0%, #f6d98e 100%);
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 25px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(232, 160, 76, 0.3);
+      transition: all 0.3s;
+    }
+
+    #next-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(232, 160, 76, 0.4);
+    }
+
+    /* Music Page */
+    #music-page {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      width: 100%;
+      position: relative;
+      z-index: 10;
+      padding: 20px;
+    }
+
+    .music-icon {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .song-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: #a0522d;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .song-artist {
+      color: #b8621b;
+      font-size: 14px;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    .music-player {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(135deg, #f0c27f 0%, #ffecd2 100%);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(232, 160, 76, 0.3);
+    }
+
+    .music-player audio {
+      width: 100%;
+      margin-bottom: 16px;
+    }
+
+    .song-message {
+      text-align: center;
+      color: #a0522d;
+      font-size: 14px;
+      font-weight: 500;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js" type="text/javascript"></script>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+ <script src="/_sdk/telemetry_sdk.js"></script></head>
+ <body>
+  <div id="app">
+   <div id="falling-container"></div><!-- Lock Screen -->
+   <div id="lock-screen">
+    <div class="heart-circle">
+     💕
+    </div>
+    <p class="code-label">Secret Code</p>
+    <div id="dots">
+     <div class="dot"></div>
+     <div class="dot"></div>
+     <div class="dot"></div>
+     <div class="dot"></div>
+    </div>
+    <div class="keypad"><button class="num-btn" onclick="pressKey('1')">1</button> <button class="num-btn" onclick="pressKey('2')">2</button> <button class="num-btn" onclick="pressKey('3')">3</button> <button class="num-btn" onclick="pressKey('4')">4</button> <button class="num-btn" onclick="pressKey('5')">5</button> <button class="num-btn" onclick="pressKey('6')">6</button> <button class="num-btn" onclick="pressKey('7')">7</button> <button class="num-btn" onclick="pressKey('8')">8</button> <button class="num-btn" onclick="pressKey('9')">9</button>
+     <div></div><button class="num-btn" onclick="pressKey('0')">0</button> <button class="num-btn" onclick="deleteKey()">⌫</button>
+    </div>
+    <div id="error-msg"></div>
+   </div><!-- Envelope Page -->
+   <div id="envelope-page">
+    <div class="envelope-container">
+     <p class="envelope-title">OPEN THIS!</p>
+     <div id="envelope" class="envelope" onclick="openEnvelope()">
+      <div class="envelope-flap"></div>
+      <div class="letter">
+       I love you
+         always
+      </div>
+     </div>
+    </div><button id="next-btn" onclick="goToMusic()">Lanjut →</button>
+   </div><!-- Music Page -->
+   <div id="music-page">
+    <div class="music-icon">
+     🎵
+    </div>
+    <h1 class="song-title">Risalah Hati</h1>
+    <p class="song-artist">Dewa 19</p>
+    <div class="music-player">
+     <audio src="Dewa19_-_Risalah_Hati_(mp3.pm).mp3"
+     controls loop></audio>
+     <p class="song-message">This song is for you</p>
+    </div>
+   </div>
+  </div>
+  <script>
+    const CORRECT_CODE = '0222';
+    let entered = '';
+
+    // Create falling items
+    function createFallingItems() {
+      const container = document.getElementById('falling-container');
+      const items = ['💕', '🧡', '💛', '💗', '✨', '🌸'];
+
+      function createItem() {
+        const item = document.createElement('div');
+        item.className = 'falling-item';
+        item.textContent = items[Math.floor(Math.random() * items.length)];
+        item.style.left = Math.random() * 100 + '%';
+        const duration = Math.random() * 3 + 5;
+        item.style.animation = `fall ${duration}s ease-in forwards`;
+        item.style.animationDelay = Math.random() * 2 + 's';
+        container.appendChild(item);
+
+        setTimeout(() => item.remove(), (duration + 2) * 1000);
+      }
+
+      setInterval(createItem, 600);
+      for (let i = 0; i < 5; i++) createItem();
+    }
+
+    createFallingItems();
+
+    function pressKey(n) {
+      if (entered.length >= 4) return;
+      entered += n;
+      updateDots();
+      if (entered.length === 4) {
+        setTimeout(() => {
+          if (entered === CORRECT_CODE) {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.getElementById('envelope-page').style.display = 'flex';
+          } else {
+            document.getElementById('dots').classList.add('shake');
+            document.getElementById('error-msg').textContent = 'Kode salah, coba lagi~';
+            setTimeout(() => {
+              entered = '';
+              updateDots();
+              document.getElementById('dots').classList.remove('shake');
+              document.getElementById('error-msg').textContent = '';
+            }, 600);
+          }
+        }, 200);
+      }
+    }
+
+    function deleteKey() {
+      entered = entered.slice(0, -1);
+      updateDots();
+    }
+
+    function updateDots() {
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((d, i) => d.classList.toggle('filled', i < entered.length));
+    }
+
+    function openEnvelope() {
+      const env = document.getElementById('envelope');
+      if (!env.classList.contains('opened')) {
+        env.classList.add('opened');
+        setTimeout(() => {
+          document.getElementById('next-btn').style.display = 'block';
+        }, 800);
+      }
+    }
+
+    function goToMusic() {
+      document.getElementById('envelope-page').style.display = 'none';
+      document.getElementById('music-page').style.display = 'flex';
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a07f21003faa4102',t:'MTc4MDgyOTc3Mg=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
